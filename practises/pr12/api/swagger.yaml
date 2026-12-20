@@ -1,0 +1,227 @@
+basePath: /api/v1
+definitions:
+  core.Note:
+    properties:
+      content:
+        example: Запустить тесты
+        type: string
+      createdAt:
+        type: string
+      id:
+        example: 1
+        type: integer
+      title:
+        example: План
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  core.NoteCreate:
+    properties:
+      content:
+        example: Запустить тесты
+        type: string
+      title:
+        example: План
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - title
+    type: object
+  core.NoteUpdate:
+    properties:
+      content:
+        example: Тесты завершены
+        type: string
+      title:
+        example: Итоги
+        type: string
+    type: object
+  handlers.Error:
+    properties:
+      error:
+        example: invalid note
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Создание, поиск и редактирование заметок.
+  title: Заметки
+  version: "1.0"
+paths:
+  /notes:
+    get:
+      parameters:
+      - description: Фрагмент заголовка
+        in: query
+        name: q
+        type: string
+      - default: 1
+        description: Страница
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Размер страницы
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/core.Note'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Error'
+      summary: Список заметок
+      tags:
+      - notes
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Заметка
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/core.NoteCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Error'
+      summary: Создать заметку
+      tags:
+      - notes
+  /notes/{id}:
+    delete:
+      parameters:
+      - description: Номер заметки
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Error'
+      summary: Удалить заметку
+      tags:
+      - notes
+    get:
+      parameters:
+      - description: Номер заметки
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Error'
+      summary: Получить заметку
+      tags:
+      - notes
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Номер заметки
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Заметка
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/core.NoteUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/handlers.Error'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.Error'
+      summary: Изменить заметку
+      tags:
+      - notes
+swagger: "2.0"

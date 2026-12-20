@@ -1,0 +1,79 @@
+rows=50000 clients=12 warmup=24 requests=360 page=20 offset=30000
+Plans before
+SELECT id,title FROM notes WHERE to_tsvector('simple',title) @@ plainto_tsquery('simple','redis') []
+Seq Scan on notes  (cost=0.00..13895.00 rows=250 width=18) (actual time=1.454..41.142 rows=100.00 loops=1)
+  Filter: (to_tsvector('simple'::regconfig, title) @@ '''redis'''::tsquery)
+  Rows Removed by Filter: 49900
+  Buffers: shared hit=770
+Planning:
+  Buffers: shared hit=16
+Planning Time: 3.731 ms
+Execution Time: 41.158 ms
+SELECT id FROM notes ORDER BY created_at DESC,id DESC OFFSET $1 LIMIT 20 [30000]
+Limit  (cost=5247.41..5247.46 rows=20 width=16) (actual time=13.186..13.188 rows=20.00 loops=1)
+  Buffers: shared hit=770
+  ->  Sort  (cost=5172.41..5297.41 rows=50000 width=16) (actual time=11.648..12.491 rows=30020.00 loops=1)
+        Sort Key: created_at DESC, id DESC
+        Sort Method: quicksort  Memory: 3490kB
+        Buffers: shared hit=770
+        ->  Seq Scan on notes  (cost=0.00..1270.00 rows=50000 width=16) (actual time=0.010..4.159 rows=50000.00 loops=1)
+              Buffers: shared hit=770
+Planning Time: 0.059 ms
+Execution Time: 13.399 ms
+before list max=2 RPS=164.8 p95=108.722 p99=157.271 err=0(0.00%) open=2 idle=2 wait=7514 wait_ms=21503
+before id max=2 RPS=14788.8 p95=1.924 p99=2.685 err=0(0.00%) open=2 idle=2 wait=345 wait_ms=145
+before list max=8 RPS=394.5 p95=39.136 p99=84.553 err=0(0.00%) open=8 idle=8 wait=7376 wait_ms=3478
+before id max=8 RPS=12844.7 p95=1.866 p99=2.356 err=0(0.00%) open=8 idle=8 wait=11 wait_ms=1
+before list max=16 RPS=468.3 p95=30.596 p99=74.395 err=0(0.00%) open=12 idle=12 wait=0 wait_ms=0
+before id max=16 RPS=12064.8 p95=2.163 p99=3.170 err=0(0.00%) open=12 idle=12 wait=0 wait_ms=0
+Same page: 20000 19981 queries 21 -> 2
+Plans after
+SELECT id,title FROM notes WHERE to_tsvector('simple',title) @@ plainto_tsquery('simple','redis') []
+Bitmap Heap Scan on notes  (cost=13.37..325.13 rows=103 width=18) (actual time=0.046..0.123 rows=100.00 loops=1)
+  Recheck Cond: (to_tsvector('simple'::regconfig, title) @@ '''redis'''::tsquery)
+  Heap Blocks: exact=100
+  Buffers: shared hit=103
+  ->  Bitmap Index Scan on notes_title_gin  (cost=0.00..13.35 rows=103 width=0) (actual time=0.025..0.025 rows=100.00 loops=1)
+        Index Cond: (to_tsvector('simple'::regconfig, title) @@ '''redis'''::tsquery)
+        Index Searches: 1
+        Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.085 ms
+Execution Time: 0.146 ms
+SELECT id FROM notes ORDER BY created_at DESC,id DESC OFFSET $1 LIMIT 20 [30000]
+Limit  (cost=1985.28..1986.60 rows=20 width=16) (actual time=6.559..6.565 rows=20.00 loops=1)
+  Buffers: shared hit=466 read=114
+  ->  Index Only Scan using notes_page on notes  (cost=0.29..3308.60 rows=50000 width=16) (actual time=0.031..5.698 rows=30020.00 loops=1)
+        Heap Fetches: 30020
+        Index Searches: 1
+        Buffers: shared hit=466 read=114
+Planning Time: 0.042 ms
+Execution Time: 6.575 ms
+SELECT id FROM notes WHERE (created_at,id)<($1,$2) ORDER BY created_at DESC,id DESC LIMIT 20 [2026-01-01 04:06:40 +0300 MSK 20001]
+Limit  (cost=0.29..2.47 rows=20 width=16) (actual time=0.017..0.038 rows=20.00 loops=1)
+  Buffers: shared hit=4
+  ->  Index Only Scan using notes_page on notes  (cost=0.29..2192.11 rows=20129 width=16) (actual time=0.017..0.036 rows=20.00 loops=1)
+        Index Cond: (ROW(created_at, id) < ROW('2026-01-01 04:06:40+03'::timestamp with time zone, '20001'::bigint))
+        Heap Fetches: 20
+        Index Searches: 1
+        Buffers: shared hit=4
+Planning Time: 0.074 ms
+Execution Time: 0.054 ms
+after list max=2 RPS=7558.6 p95=3.158 p99=4.222 err=0(0.00%) open=2 idle=2 wait=707 wait_ms=377
+after id max=2 RPS=16138.8 p95=1.892 p99=2.943 err=0(0.00%) open=2 idle=2 wait=352 wait_ms=146
+after list max=8 RPS=2467.4 p95=2.521 p99=51.622 err=0(0.00%) open=8 idle=8 wait=335 wait_ms=89
+after id max=8 RPS=11719.6 p95=1.912 p99=2.812 err=0(0.00%) open=8 idle=8 wait=7 wait_ms=1
+after list max=16 RPS=5822.6 p95=2.884 p99=39.877 err=0(0.00%) open=12 idle=12 wait=0 wait_ms=0
+after id max=16 RPS=13099.7 p95=1.887 p99=2.876 err=0(0.00%) open=12 idle=12 wait=0 wait_ms=0
+calls total_ms mean_ms SQL
+1153 16198.86 14.0493 SELECT id FROM notes ORDER BY created_at DESC,id DESC OFFSET $1 LIMIT
+25365 201.91 0.008 SELECT id,title,content,created_at FROM notes WHERE id=$1
+1 178.45 178.4457 INSERT INTO notes(title,content,created_at) SELECT CASE WHEN i % $1=$
+1 161.72 161.7211 CREATE INDEX notes_title_gin ON notes USING gin(to_tsvector('simple',t
+1 79.24 79.2424 CREATE EXTENSION IF NOT EXISTS pg_stat_statements
+2 69.73 34.8669 ANALYZE notes
+2 45.27 22.6349 EXPLAIN (ANALYZE, BUFFERS) SELECT id,title FROM notes WHERE to_tsvecto
+1153 26.21 0.0227 SELECT id FROM notes WHERE (created_at,id)<($1,$2) ORDER BY created_at
+1153 25.97 0.0225 SELECT id,title,content,created_at FROM notes WHERE id=ANY($1) ORDER B
+2 20.65 10.3243 EXPLAIN (ANALYZE, BUFFERS) SELECT id FROM notes ORDER BY created_at DE

@@ -1,0 +1,260 @@
+openapi: 3.0.0
+info:
+  contact: {}
+  description: Создание, поиск и редактирование заметок.
+  title: Заметки
+  version: "1.0"
+paths:
+  /notes:
+    get:
+      parameters:
+        - description: Фрагмент заголовка
+          in: query
+          name: q
+          schema:
+            type: string
+        - description: Страница
+          in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - description: Размер страницы
+          in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/core.Note"
+                type: array
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+      summary: Список заметок
+      tags:
+        - notes
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/core.NoteCreate"
+        description: Заметка
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/core.Note"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+      summary: Создать заметку
+      tags:
+        - notes
+  "/notes/{id}":
+    delete:
+      parameters:
+        - description: Номер заметки
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+      summary: Удалить заметку
+      tags:
+        - notes
+    get:
+      parameters:
+        - description: Номер заметки
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/core.Note"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+      summary: Получить заметку
+      tags:
+        - notes
+    patch:
+      parameters:
+        - description: Номер заметки
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/core.NoteUpdate"
+        description: Заметка
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/core.Note"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.Error"
+      summary: Изменить заметку
+      tags:
+        - notes
+servers:
+  - url: /api/v1
+components:
+  schemas:
+    core.Note:
+      properties:
+        content:
+          example: Запустить тесты
+          type: string
+        createdAt:
+          type: string
+        id:
+          example: 1
+          type: integer
+        title:
+          example: План
+          type: string
+        updatedAt:
+          type: string
+      type: object
+    core.NoteCreate:
+      properties:
+        content:
+          example: Запустить тесты
+          type: string
+        title:
+          example: План
+          maxLength: 200
+          minLength: 1
+          type: string
+      required:
+        - title
+      type: object
+    core.NoteUpdate:
+      properties:
+        content:
+          example: Тесты завершены
+          type: string
+        title:
+          example: Итоги
+          type: string
+      type: object
+    handlers.Error:
+      properties:
+        error:
+          example: invalid note
+          type: string
+      type: object

@@ -1,0 +1,13 @@
+name: tip-pr8
+services:
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27088:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes: ["notes:/data/db"]
+volumes:
+  notes:

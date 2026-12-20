@@ -1,0 +1,14 @@
+name: tip-pr9
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD}
+      POSTGRES_DB: p9
+    ports: ["127.0.0.1:55409:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d p9"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
